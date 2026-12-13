@@ -1,4 +1,5 @@
-import { advance, clamp } from "./quest.mjs";
+import { clamp } from "./quest.mjs";
+import { stepControls } from "./input.mjs";
 
 const { PI, sin, cos } = Math,
   tau = 2 * PI;
@@ -186,6 +187,70 @@ function slash(c, e, k, u) {
   star(c, r * 0.92 * cos(b), r * 0.92 * sin(b), u * 0.61, "#fffed2", b);
   c.restore();
 }
+// Lightning is anchored to both contact points, even when the camera moves.
+function arc(c, e, u, k) {
+  const dx = e.x - e.from.x,
+    dy = (e.z - e.from.z) * 0.605;
+  const n = Math.max(6, Math.ceil(Math.hypot(dx, dy) * 3.2));
+  c.save();
+  c.translate(e.from.x * u, (e.from.z * 0.605 - (e.first ? 1.52 : 1)) * u);
+  c.beginPath();
+  c.moveTo(0, 0);
+  for (let j = 1; j <= n; j++) {
+    const p = j / n;
+    const jolt =
+      sin(p * PI) *
+      (sin(j * 41 + e.jitter * 5 + Math.floor(k * 6)) * 0.23 +
+        0.06 * cos(j * 14));
+    const a = dx * p - 0.26 * jolt * dy,
+      b = (dy + (e.first ? 0.52 : 0)) * p + 0.26 * jolt * dx;
+    c.lineTo(a * u, b * u);
+    if (j % 5 === 1 && j < n - 1) {
+      c.lineTo((a + 0.27) * u, (b - 0.34) * u);
+      c.lineTo((a + 0.53) * u, (b - 0.37) * u);
+      c.moveTo(a * u, b * u);
+    }
+  }
+  c.lineJoin = "round";
+  c.globalCompositeOperation = "lighter";
+  for (const [size, col] of [
+    [0.31, "#344ac26b"],
+    [0.115, "#6c9cff"],
+    [0.042, "#ecffff"],
+  ]) {
+    c.strokeStyle = col;
+    c.lineWidth =
+      Math.max(1.15, size * u * (e.heavy ? 1.45 : 1)) * (1 - k * 0.7);
+    c.stroke();
+  }
+  c.restore();
+}
+function butterfly(c, x, y, r, t, heading) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(heading);
+  light(c, 0, 0, r * 2.65, "#17f2c3", 0.69);
+  c.scale(r * (0.72 + 0.28 * sin(16 * t)), r);
+  for (let side = 0; side < 2; side++) {
+    c.scale(-1, 1);
+    c.fillStyle = "#affff0";
+    c.beginPath();
+    c.moveTo(0, 0.18);
+    c.quadraticCurveTo(-0.14, -0.57, 1.24, -0.97);
+    c.quadraticCurveTo(1.13, -0.04, 0.53, 0.13);
+    c.quadraticCurveTo(1.14, 0.51, 0.48, 0.89);
+    c.quadraticCurveTo(0.19, 0.55, 0, 0.18);
+    c.fill();
+    c.fillStyle = "#28d7ad";
+    c.beginPath();
+    c.moveTo(0.1, 0.1);
+    c.lineTo(0.9, -0.62);
+    c.lineTo(0.5, -0.09);
+    c.fill();
+  }
+  star(c, 0, 0, 0.84, "#fffad1", PI / 2);
+  c.restore();
+}
 function effects(c, e, u, t) {
   const k = (t - e.born) / e.duration,
     x = e.x * u,
@@ -194,6 +259,7 @@ function effects(c, e, u, t) {
   c.save();
   c.globalAlpha = alpha;
   if (e.kind === "slash") slash(c, e, k, u);
+  else if (e.kind === "arc") arc(c, e, u, k);
   else if (e.kind === "hit" || e.kind === "hurt") {
     const col = e.kind === "hurt" ? "#ff6651" : e.heavy ? "#ffd16b" : "#fff8cd",
       size = Math.max(16, u * (e.heavy ? 0.81 : 0.59));
@@ -230,7 +296,15 @@ function effects(c, e, u, t) {
     const hot = e.kind === "strike",
       burst = e.kind === "burst",
       r = u * (e.r || e.radius || (burst ? 13 : 3.8)),
-      a = hot ? "#ff3b21" : e.kind === "perfect" ? "#53fff5" : "#ffb428";
+      a = hot
+        ? "#ff3b21"
+        : e.kind === "storm"
+          ? "#70abff"
+          : e.kind === "surge"
+            ? "#34f6b6"
+            : e.kind === "perfect"
+              ? "#53fff5"
+              : "#ffb428";
     c.globalCompositeOperation = "lighter";
     light(c, x, y, r, a, 0.56, 0.6);
     for (let j = 0; j < 3; j++) {
@@ -285,10 +359,14 @@ export function createStage(canvas, images, q, I, controls) {
     fadeIn = 0,
     dirty = true,
     face = false;
+  // A tiny cached colour wash extends the court behind the portrait controls.
+  const wash = document.createElement("canvas");
+  wash.width = 28;
+  wash.height = 22;
+  let washStage = -1;
   const fx = [],
     echoes = [];
-  let targets = [],
-    tapTime = 0;
+  let targets = [];
   canvas.dataset.backend = "canvas-2.5d";
   function resize() {
     const w = canvas.clientWidth,
@@ -312,7 +390,7 @@ export function createStage(canvas, images, q, I, controls) {
   function receive(e) {
     controls.event(e);
     if (e.kind === "arrive") {
-      tapTime = 0;
+      I.tapTime = 0;
       face = false;
       fx.length = 0;
       echoes.length = 0;
@@ -324,6 +402,9 @@ export function createStage(canvas, images, q, I, controls) {
       hit: 0.68,
       hurt: 0.81,
       slash: 0.255,
+      arc: 0.24,
+      storm: 0.48,
+      surge: 0.53,
       burst: 1.05,
       perfect: 0.5,
       fire: 0.56,
@@ -371,22 +452,7 @@ export function createStage(canvas, images, q, I, controls) {
       }
       I.aim = null;
     }
-    if (I.tap) tapTime = 0.24;
-    if (controls.paused()) tapTime = 0;
-    const input = {
-      x: I.x,
-      z: I.z,
-      attack: I.attack || tapTime > 0,
-      fire: I.fire,
-      burst: I.burst,
-      roll: I.roll,
-    };
-    for (let remain = dt; remain > 0; remain -= 1 / 60) {
-      advance(q, Math.min(remain, 1 / 60), input);
-      input.fire = input.burst = input.roll = false;
-    }
-    if (dt) I.roll = I.fire = I.tap = I.burst = false;
-    tapTime = Math.max(0, tapTime - dt);
+    if (dt > 0) stepControls(q, I, dt);
     t += dt;
     shake *= Math.exp(-dt * 13);
     fadeIn = Math.max(0, fadeIn - dt);
@@ -417,10 +483,15 @@ export function createStage(canvas, images, q, I, controls) {
     const img = images[q.stage];
     if (portrait) {
       const backdrop = c.createLinearGradient(0, -H * 0.5, 0, H * 0.5);
-      backdrop.addColorStop(0, "#132939");
+      if (washStage !== q.stage) {
+        washStage = q.stage;
+        wash.getContext("2d").drawImage(img, 0, 0, wash.width, wash.height);
+      }
+      c.drawImage(wash, -w / 2, -H * 0.55, w, H * 1.1);
+      backdrop.addColorStop(0, "#0813227d");
       backdrop.addColorStop(0.25, "#07111d");
       backdrop.addColorStop(0.75, "#07111d");
-      backdrop.addColorStop(1, "#1a2634");
+      backdrop.addColorStop(1, "#081322a8");
       c.fillStyle = backdrop;
       c.fillRect(-w, -H / 2, 2 * w, H);
     }
@@ -444,6 +515,21 @@ export function createStage(canvas, images, q, I, controls) {
     const T = zUnit / (u * 0.605);
     c.save();
     c.scale(1, T);
+    if (q.field) {
+      const { x, z, r, next } = q.field;
+      c.save();
+      c.translate(x * u, z * 0.605 * u);
+      c.scale(1, 0.605);
+      c.rotate(soft ? 0 : t * 0.84);
+      light(c, 0, 0, u * r, "#5993ff", 0.55);
+      circle(c, 0, 0, u * r, "#96caff", 2, 0.8);
+      circle(c, 0, 0, u * r * 0.91, "#a7dcff", 1, 0.7);
+      for (let j = 0; j < 8; j++) {
+        c.rotate(PI / 4);
+        star(c, r * 0.95 * u, 0, (0.32 - next * 0.25) * u, "#ccf7ff", 0);
+      }
+      c.restore();
+    }
     for (const e of q.foes) if (e.windup > 0) warning(c, e, u);
     for (const m of q.trails) {
       light(
@@ -481,19 +567,25 @@ export function createStage(canvas, images, q, I, controls) {
     }
     const playerX = h.x * u,
       playerY = h.z * zUnit;
+    const tint =
+      q.path === "spirit"
+        ? "#65ffcf"
+        : q.path === "thunder"
+          ? "#81caff"
+          : "#ffd676";
     light(
       c,
       playerX,
       playerY,
       u * 2.44,
-      q.focus ? "#54f7fe" : "#ffc151",
+      q.focus ? "#54f7fe" : tint,
       0.37,
       0.53,
     );
     c.save();
     c.translate(playerX, playerY);
     c.scale(1, 0.55);
-    circle(c, 0, 0, 1.05 * u, "#ffd676", 1.55, 0.84);
+    circle(c, 0, 0, 1.05 * u, tint, 1.55, 0.84);
     circle(c, 0, 0, 0.97 * u, "#fffad3", 0.7, 0.76);
     c.restore();
     if (Math.abs(sin(h.dir)) > 0.06) face = sin(h.dir) < 0;
@@ -523,7 +615,9 @@ export function createStage(canvas, images, q, I, controls) {
         const index =
           h.dash > 0
             ? 7
-            : h.burst || h.cast
+            : h.burst ||
+                h.cast ||
+                (q.path !== "sword" && h.swing && h.combo !== 2)
               ? 6
               : h.swing > 0
                 ? h.combo === 2
@@ -549,13 +643,13 @@ export function createStage(canvas, images, q, I, controls) {
           tilt,
           h.inv > 0 && h.flash > 0 ? 0.69 : 1,
         );
-        if (h.cast || h.burst)
+        if (h.cast || h.burst || (q.path !== "sword" && h.swing))
           light(
             c,
             x + (face ? -1 : 1) * u * 0.73,
             y - u * 1.98,
             u * 1.57,
-            "#ffb933",
+            tint,
             0.81,
           );
         continue;
@@ -639,6 +733,43 @@ export function createStage(canvas, images, q, I, controls) {
           "#ffb743",
           PI / 2,
         );
+    }
+    if (q.path === "spirit") {
+      const phase = soft ? 0.35 : t;
+      for (let i = 0; i < (q.surge ? 4 : 2); i++) {
+        const a = i * PI * 0.5 + phase * (q.surge ? 3.9 : 1.9);
+        const orbit = q.surge ? a : phase * 1.9 + i * PI;
+        butterfly(
+          c,
+          playerX + cos(orbit) * u * 1.33,
+          playerY - (1.35 + 0.62 * sin(orbit)) * u,
+          u * 0.27,
+          phase + i,
+          sin(orbit) * 0.76,
+        );
+      }
+      for (const w of q.wisps) {
+        const x = w.x * u,
+          y = w.z * zUnit - u;
+        if (!soft)
+          for (let k = 1; k <= 5; k++)
+            light(
+              c,
+              x - k * 0.24 * u * sin(w.dir),
+              y + k * 0.24 * zUnit * cos(w.dir),
+              u * (0.45 - 0.065 * k),
+              "#55ffd6",
+              0.83 - k * 0.11,
+            );
+        butterfly(
+          c,
+          x,
+          y,
+          u * (w.heavy ? 0.47 : w.passive ? 0.24 : 0.34),
+          phase,
+          w.dir,
+        );
+      }
     }
     for (let i = fx.length - 1; i >= 0; i--) {
       const e = fx[i];

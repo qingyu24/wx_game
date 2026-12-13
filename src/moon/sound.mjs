@@ -65,6 +65,15 @@ export function soundscape() {
         tone(2900, 140, 0.18, 0.62, "noise");
         if (kind === "hit") tone(heavy ? 867 : 1180, 645, 0.31, 0.137, "sine");
       }
+      if (kind === "arc" || kind === "storm") {
+        tone(7000, 270, 0.21, 0.32, "noise");
+        tone(1300, 64, 0.23, 0.105, "sawtooth");
+        if (kind === "storm") tone(94, 31, 0.52, 0.61, "triangle");
+      }
+      if (kind === "wing" || kind === "surge") {
+        tone(587, 1174, 0.26, 0.127, "sine");
+        tone(heavy ? 1318 : 880, 1174, 0.39, 0.086, "triangle", 0.06);
+      }
       if (kind === "alarm") tone(120, 260, 0.49, 0.105, "triangle");
       if (
         [

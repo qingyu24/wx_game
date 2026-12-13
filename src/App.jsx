@@ -75,6 +75,7 @@ import useMobileGame from "./rpg/useMobileGame.jsx";
 import "./rpg/mobile-game.css";
 import { createPlatformStorage } from "./rpg/storage.mjs";
 import { Cover, Moon as MoonPass } from "./moon/Moon.jsx";
+import { quickStart } from "./moon/quest.mjs";
 const localStorage = createPlatformStorage();
 import { enterExpedition } from "./rpg/expeditions.mjs";
 import { createExpeditionBattle, bossMechanics } from "./rpg/engine.mjs";
@@ -206,8 +207,10 @@ export default function App() {
   const [state, setState] = useState(
     () => readSave(localStorage) || freshState(),
   );
-  const [screen, setScreen] = useState("title");
-  const [challenge, setChallenge] = useState(null);
+  const [challenge, setChallenge] = useState(() =>
+    quickStart(location.search, localStorage),
+  );
+  const [screen, setScreen] = useState(challenge ? "moon" : "title");
   const [worldMode, setWorldMode] = useState(true);
   const [modal, setModal] = useState(null),
     [tab, setTab] = useState("quests");
@@ -219,7 +222,11 @@ export default function App() {
   const [battle, setBattle] = useState(null),
     [toast, setToast] = useState(""),
     [transition, setTransition] = useState(false);
-  const [settings, setSettings] = useState(readSettings),
+  const [settings, setSettings] = useState(() => {
+      const config = readSettings();
+      if (challenge?.path) config.moonPath = challenge.path;
+      return config;
+    }),
     [pending, setPending] = useState(null),
     [slots, setSlots] = useState([]);
   const immersive = screen === "game" && worldMode;

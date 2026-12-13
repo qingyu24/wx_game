@@ -8,6 +8,9 @@ import {
   Sparkles,
   Flame,
   Heart,
+  Feather,
+  CloudLightning,
+  Orbit,
   Home,
   Maximize,
   Minimize,
@@ -21,7 +24,17 @@ import {
   VolumeX,
   Wind,
 } from "lucide-react";
-import { start, places, pick, gifts, readRecord, SAVE } from "./quest.mjs";
+import {
+  start,
+  places,
+  pick,
+  gifts,
+  readRecord,
+  SAVE,
+  paths,
+  validPath,
+  switchPath,
+} from "./quest.mjs";
 import { createStage, preload } from "./stage.mjs";
 import { controls, bind } from "./input.mjs";
 import { soundscape } from "./sound.mjs";
@@ -57,6 +70,31 @@ const endings = [
     "沈砚把灯拆成千点星火。山下，一扇接一扇的窗亮了起来。姐姐的声音渐渐远去，最后只留下那句小名。",
   ],
 ];
+const pathGlyphs = { sword: Sword, thunder: Zap, spirit: Feather };
+const skillGlyphs = { sword: Flame, thunder: CloudLightning, spirit: Orbit };
+
+function PathChoice({ selected, choose }) {
+  return (
+    <div className="moon-paths" role="group" aria-label="选择流派">
+      {Object.entries(paths).map(([id, data]) => {
+        const Icon = pathGlyphs[id];
+        return (
+          <button
+            key={id}
+            data-path={id}
+            aria-pressed={id === selected}
+            onClick={() => choose(id)}
+            title={data.hint}
+          >
+            <Icon />
+            {data.name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function Motes() {
   return (
     <div className="moon-motes" aria-hidden>
@@ -97,6 +135,8 @@ export function Cover({
   newGame,
 }) {
   const [record] = useState(() => readRecord(store));
+  const path = validPath(settings.moonPath);
+  const Symbol = pathGlyphs[path];
   const sound = settings.battleSound ?? true;
   function toggle() {
     if (!sound) music.enable();
@@ -134,6 +174,13 @@ export function Cover({
         <div className="moon-sub">
           <span />月 渡 山 门<span />
         </div>
+        <PathChoice
+          selected={path}
+          choose={(moonPath) => change((s) => ({ ...s, moonPath }))}
+        />
+        <div className="moon-path-note" aria-live="polite">
+          {paths[path].hint}
+        </div>
         <button
           className="moon-cta"
           onPointerEnter={() => preload().catch(() => {})}
@@ -143,7 +190,7 @@ export function Cover({
             begin(record);
           }}
         >
-          <Swords />
+          <Symbol />
           {record.stage ? "再入雾境" : "踏入雾境"}
         </button>
         <div className="moon-legacy">
@@ -186,6 +233,11 @@ function snapshot(q) {
     total: q.total,
     focus: q.focus,
     active: q.arrived,
+    path: q.path,
+    surge: q.surge,
+    danger: q.foes.some((e) => e.windup > 0),
+    time: q.time,
+    hits: q.hits,
     boss: boss && {
       hp: boss.hp,
       max: boss.max,
@@ -200,7 +252,7 @@ export function Moon({ record, settings, change, mobile, leave, restart }) {
     io = useRef(controls()),
     qref = useRef(null),
     hooks = useRef(null);
-  if (!qref.current) qref.current = start(record);
+  if (!qref.current) qref.current = start(record, validPath(settings.moonPath));
   const q = qref.current,
     I = io.current;
   const [view, set] = useState(() => snapshot(q)),
@@ -279,6 +331,14 @@ export function Moon({ record, settings, change, mobile, leave, restart }) {
       if (!paused()) pause();
     };
 
+    // Direct battle links bypass the cover's audio gesture.
+    function unlock() {
+      if (config.current.battleSound ?? true) music.enable();
+      window.removeEventListener("keydown", unlock);
+      window.removeEventListener("pointerup", unlock);
+    }
+    window.addEventListener("keydown", unlock);
+    window.addEventListener("pointerup", unlock);
     const el = canvas.current;
     document.addEventListener("visibilitychange", hide);
     window.addEventListener("blur", blur);
@@ -314,6 +374,8 @@ export function Moon({ record, settings, change, mobile, leave, restart }) {
       clearTimeout(damageTimer);
       document.removeEventListener("visibilitychange", hide);
       window.removeEventListener("blur", blur);
+      window.removeEventListener("keydown", unlock);
+      window.removeEventListener("pointerup", unlock);
     };
   }, []);
   function skill(name, Icon, key, field, cooldown, full) {
@@ -348,12 +410,22 @@ export function Moon({ record, settings, change, mobile, leave, restart }) {
     );
   }
   const sound = settings.battleSound ?? true;
+  const path = paths[view.path];
+  function choosePath(moonPath) {
+    switchPath(q, moonPath);
+    change((s) => ({ ...s, moonPath }));
+    set(snapshot(q));
+  }
   const i = view.stage,
     boss = view.boss;
   const retry = () =>
     restart({ ...readRecord(store), stage: q.stage, gifts: [...q.gifts] });
   return (
-    <main className="moon-stage" onContextMenu={(e) => e.preventDefault()}>
+    <main
+      className="moon-stage"
+      data-path={view.path}
+      onContextMenu={(e) => e.preventDefault()}
+    >
       <canvas ref={canvas} aria-label="月渡山门 · 斜俯视战场" />
 
       <div
@@ -444,10 +516,10 @@ export function Moon({ record, settings, change, mobile, leave, restart }) {
             归魂{view.charge === 100 ? <em> R</em> : " " + view.charge + "%"}
           </small>
         </button>
-        {skill("连斩", Sword, "J", "attack", 0, 1)}
+        {skill(path.attack, pathGlyphs[view.path], "J", "attack", 0, 1)}
         {skill(
-          "灯焰",
-          Flame,
+          path.art,
+          skillGlyphs[view.path],
           "K",
           "fire",
           view.fire,
@@ -464,13 +536,44 @@ export function Moon({ record, settings, change, mobile, leave, restart }) {
       </div>
       {!menu && !view.active && (
         <div className="moon-tip">
-          {i === 0
-            ? "长按追击  ·  点敌锁定  ·  红圈合拢时闪避"
-            : i === 1
-              ? "优先击退远处的狐面法师"
-              : "重斩削势，留意脚下的红圈"}
+          {i === 0 ? (
+            <>
+              <strong>「阿砚，千万别把灯送上山。」</strong>
+              <span>
+                {mobile.touch ? "长按" + path.attack : "按住 J " + path.attack}
+                　·　点敌锁定
+              </span>
+            </>
+          ) : i === 1 ? (
+            "优先击退远处的狐面法师"
+          ) : (
+            "第三击削势，留意脚下的红圈"
+          )}
         </div>
       )}
+      {!menu &&
+        view.active &&
+        !message &&
+        (view.surge > 0 ? (
+          <div className="moon-tip live">灵潮　{view.surge.toFixed(1)} 秒</div>
+        ) : (
+          i === 0 &&
+          view.time < 14 &&
+          (view.danger && !view.roll ? (
+            <div className="moon-tip live">
+              红圈合拢时{mobile.touch ? "点闪避" : "按空格闪避"}
+            </div>
+          ) : view.charge === 100 ? (
+            <div className="moon-tip live">
+              {mobile.touch ? "点归魂" : "按 R"}，释放全场攻击
+            </div>
+          ) : view.hits >= 3 && !view.fire && !view.wave ? (
+            <div className="moon-tip live">
+              {mobile.touch ? "点击" : "按 K 释放"}
+              {path.art}
+            </div>
+          ) : null)
+        ))}
       {menu && (
         <div
           className={"moon-overlay " + menu}
@@ -500,11 +603,22 @@ export function Moon({ record, settings, change, mobile, leave, restart }) {
                 <>
                   <small>月 渡 山 门　 ·　{parts[i]}</small>
                   <h2>{places[i].name}</h2>
-                  <p className="moon-story">{stories[i]}</p>
+                  <PathChoice selected={view.path} choose={choosePath} />
+                  <p className="moon-story">
+                    {path.hint}。{path.skill}。
+                  </p>
                   <p>
                     {mobile.touch
-                      ? "左手摇杆移动。长按连斩接近敌人，点灯焰击退群敌。"
-                      : "WASD 移动。按住 J 追击，K 灯焰，空格闪避，R 归魂。"}
+                      ? "左手摇杆移动，长按" +
+                        path.attack +
+                        "追击，点击" +
+                        path.art +
+                        "施法。"
+                      : "WASD 移动。按住 J " +
+                        path.attack +
+                        "，K " +
+                        path.art +
+                        "，空格闪避，R 归魂。"}
                   </p>
                   <p>
                     点敌人锁定。红圈充满时闪避可触发时缓，灯火满格后释放归魂。
@@ -636,7 +750,7 @@ export function Moon({ record, settings, change, mobile, leave, restart }) {
                   <h2>{menu === "lost" ? "灯火将熄" : endings[ending][0]}</h2>
                   <p className="moon-story">
                     {menu === "lost"
-                      ? "留意红圈内逐渐扩大的光环。两环重合前闪避，立刻施放灯焰反击。"
+                      ? "两圈重合前闪避，触发时缓，再施放" + path.art + "反击。"
                       : endings[ending][1]}
                   </p>
                   <p>

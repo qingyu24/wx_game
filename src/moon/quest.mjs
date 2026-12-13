@@ -4,14 +4,42 @@ export const places = [
   { name: "赤枫古庭", z: 0, depth: 6.1, width: 8.65 },
   { name: "长明殿", z: 0, depth: 6.1, width: 8.5 },
 ];
+export const paths = {
+  sword: {
+    name: "剑客",
+    attack: "连斩",
+    art: "灯焰",
+    range: 2.95,
+    hint: "贴身追击，第三斩环扫",
+    skill: "灯焰击退身边的敌人",
+  },
+  thunder: {
+    name: "雷法",
+    attack: "引雷",
+    art: "雷域",
+    range: 8.4,
+    hint: "远程引雷，电弧跳向邻敌",
+    skill: "雷域在目标脚下轰击三次",
+  },
+  spirit: {
+    name: "御灵",
+    attack: "驱灵",
+    art: "灵潮",
+    range: 6.8,
+    hint: "灵蝶随行，走位也能进攻",
+    skill: "灵潮击退近敌，灵蝶加速四秒",
+  },
+};
+export const validPath = (key) =>
+  typeof key === "string" && Object.hasOwn(paths, key) ? key : "sword";
 export const gifts = [
-  { name: "剑意", text: "剑招伤害提升 45%", icon: "sword" },
-  { name: "长明", text: "灯焰范围扩大，冷却缩短 40%", icon: "fire" },
+  { name: "锋芒", text: "普攻伤害提升 45%", icon: "sword" },
+  { name: "长明", text: "流派技范围扩大，冷却缩短 40%", icon: "fire" },
   { name: "回春", text: "生命上限增加 40，立即回满", icon: "life" },
   { name: "飞羽", text: "闪避更快恢复，精准闪避时回 20 血", icon: "wind" },
-  { name: "惊雷", text: "第三斩落雷，额外轰击两个敌人", icon: "bolt" },
+  { name: "惊雷", text: "第三击落雷，额外轰击两个敌人", icon: "bolt" },
   { name: "踏火", text: "闪避留下火径，灼烧敌人 2 秒", icon: "trail" },
-  { name: "月轮", text: "连斩第三击环扫更远，返还灯火", icon: "moon" },
+  { name: "月轮", text: "第三击扩大范围，返还 20 灯火", icon: "moon" },
 ];
 export const clamp = (x, a, b) => Math.max(a, Math.min(x, b));
 export function width(z, stage = 0) {
@@ -62,11 +90,21 @@ export function readRecord(store) {
   } catch {}
   return { stage: 0, gifts: [], best: 0 };
 }
-export function start(record = { stage: 0, gifts: [] }) {
+export function quickStart(search, store) {
+  const play = new URLSearchParams(search).get("play");
+  if (play !== "1" && !Object.hasOwn(paths, play)) return null;
+  return {
+    id: 1,
+    record: readRecord(store),
+    path: play === "1" ? undefined : play,
+  };
+}
+export function start(record = { stage: 0, gifts: [] }, path = "sword") {
   const { stage, gifts: ids } = record,
     max = maxHp(ids);
   const q = {
     stage,
+    path: validPath(path),
     gifts: [...ids],
     time: 0,
     mode: "play",
@@ -84,6 +122,10 @@ export function start(record = { stage: 0, gifts: [] }) {
     freeze: 0,
     sequence: 0,
     arrived: false,
+    field: null,
+    wisps: [],
+    flutter: 0,
+    surge: 0,
     hero: {
       x: 0,
       z: 3.25,
@@ -172,6 +214,7 @@ export function pick(q, id) {
   q.stage++;
   q.arrived = false;
   q.wave = 0;
+  clearMagic(q);
   q.trails = [];
   q.target = null;
   q.focus = q.chain = q.freeze = 0;
@@ -192,6 +235,19 @@ export function pick(q, id) {
   });
   summon(q);
   q.events.push({ kind: "arrive" });
+}
+function clearMagic(q) {
+  q.field = null;
+  q.wisps = [];
+  q.flutter = q.surge = 0;
+}
+export function switchPath(q, path) {
+  if (q.mode !== "play" || !Object.hasOwn(paths, path) || q.path === path)
+    return;
+  clearMagic(q);
+  q.path = path;
+  // Keep the active cooldowns, charge, health, and the current encounter.
+  q.hero.comboTime = q.hero.swing = q.hero.cast = 0;
 }
 function bounds(a, stage) {
   const p = places[stage];
@@ -296,6 +352,149 @@ function defend(q, e) {
   q.events.push({ kind: "hurt", x: h.x, z: h.z, n: e.dmg });
   if (h.hp === 0) q.mode = "lost";
 }
+function closest(origin, foes, range = Infinity) {
+  let target;
+  for (const foe of foes) {
+    if (foe.hp <= 0) continue;
+    const d = dist(origin, foe);
+    if (d <= range) {
+      target = foe;
+      range = d;
+    }
+  }
+  return target;
+}
+
+function chainLightning(q, target, power, heavy, wide) {
+  const struck = new Set();
+  let from = q.hero;
+  while (target) {
+    const point = { x: target.x, z: target.z };
+    q.events.push({
+      kind: "arc",
+      ...point,
+      from: { x: from.x, z: from.z },
+      first: !struck.size,
+      heavy,
+    });
+    damage(q, target, power, heavy && !struck.size);
+    struck.add(target);
+    if (struck.size >= (heavy ? 3 : 2)) return;
+    from = point;
+    power = Math.round(power * 0.67);
+    target = closest(
+      from,
+      q.foes.filter((e) => !struck.has(e)),
+      wide ? 8.4 : 5.4,
+    );
+  }
+}
+
+function cast(q, target) {
+  const h = q.hero;
+  const scale = q.gifts.includes(1) ? 1.38 : 1;
+  h.fire = q.gifts.includes(1) ? 4.2 : 7;
+  h.inv = 0.42;
+  h.cast = 0.39;
+  if (q.path === "thunder" && target) {
+    q.field = { x: target.x, z: target.z, r: 3.45 * scale, next: 0, ticks: 3 };
+    return;
+  }
+  const spirit = q.path === "spirit";
+  if (spirit) {
+    q.surge = 4;
+    q.flutter = 0;
+  }
+  const r = (spirit ? 4.9 : 6.25) * scale;
+  q.events.push({ kind: spirit ? "surge" : "fire", x: h.x, z: h.z, r });
+  for (const e of q.foes)
+    if (dist(e, h) < r) damage(q, e, spirit ? 33 : 52, true);
+}
+
+function launch(
+  q,
+  target,
+  power,
+  heavy = false,
+  wide = false,
+  passive = false,
+) {
+  const h = q.hero;
+  const dir = angle(h, target);
+  const side = passive ? 1 : -1;
+  q.wisps.push({
+    x: h.x + Math.cos(dir) * 0.83 * side,
+    z: h.z + Math.sin(dir) * 0.83 * side,
+    target: target.id,
+    power,
+    heavy,
+    wide,
+    passive,
+    life: 1.4,
+    dir,
+  });
+  q.events.push({ kind: "wing", heavy });
+}
+
+function magic(q, dt) {
+  const field = q.field;
+  if (field && (field.next -= dt) <= 0) {
+    const last = --field.ticks === 0;
+    q.events.push({
+      kind: "storm",
+      x: field.x,
+      z: field.z,
+      r: field.r,
+      heavy: last,
+    });
+    for (const e of q.foes)
+      if (dist(e, field) <= field.r) {
+        q.events.push({ kind: "bolt", x: e.x, z: e.z });
+        damage(q, e, last ? 35 : 20, last);
+      }
+    if (last) q.field = null;
+    else field.next = 0.54;
+  }
+  if (q.path !== "spirit" || !q.arrived) return;
+  q.surge = Math.max(0, q.surge - dt);
+  if ((q.flutter -= dt) <= 0) {
+    const marked = q.foes.find(
+      (e) => e.hp > 0 && e.id === q.target && dist(q.hero, e) <= 7.5,
+    );
+    const enemy = marked || closest(q.hero, q.foes, 7.5);
+    if (enemy) {
+      q.flutter = q.surge ? 0.36 : 0.95;
+      launch(q, enemy, q.surge ? 15 : 10, false, false, true);
+    }
+  }
+  for (let i = q.wisps.length - 1; i >= 0; i--) {
+    const w = q.wisps[i];
+    const target =
+      q.foes.find((e) => e.id === w.target && e.hp > 0) ||
+      closest(w, q.foes, 6.8);
+    if (!target || (w.life -= dt) <= 0) {
+      q.wisps.splice(i, 1);
+      continue;
+    }
+    w.target = target.id;
+    w.dir = angle(w, target);
+    const step = dt * (w.passive ? 13 : 19);
+    if (dist(w, target) > step + 0.34) {
+      forward(w, w.dir, step);
+      continue;
+    }
+    if (w.heavy) {
+      const r = w.wide ? 5 : 3;
+      q.events.push({ kind: "surge", x: target.x, z: target.z, r });
+      for (const other of q.foes)
+        if (other !== target && dist(target, other) <= r)
+          damage(q, other, Math.round(w.power * 0.68), false);
+    }
+    damage(q, target, w.power, w.heavy);
+    q.wisps.splice(i, 1);
+  }
+}
+
 export function advance(q, dt, input) {
   if (q.mode !== "play") return;
   const h = q.hero,
@@ -321,6 +520,7 @@ export function advance(q, dt, input) {
   ])
     h[k] = Math.max(0, h[k] - dt);
   if ((q.chainTime -= dt) <= 0) q.chain = 0;
+  const range = paths[q.path].range;
   const near =
     q.foes.find((e) => e.id === q.target) ||
     q.foes.reduce((a, b) => (!a || dist(h, b) < dist(h, a) ? b : a), null);
@@ -350,7 +550,7 @@ export function advance(q, dt, input) {
     if (input.attack && len < 0.08) {
       if (near) {
         dir = angle(h, near);
-        speed = dist(h, near) > 2 ? 5.1 : 0;
+        speed = dist(h, near) > range - 0.95 ? 5.1 : 0;
       }
     }
     if (speed > 0.05 && h.swing < 0.12) h.dir = dir;
@@ -365,16 +565,11 @@ export function advance(q, dt, input) {
       events.push({ kind: "burst", x: h.x, z: h.z });
       for (const e of q.foes) damage(q, e, 152, true);
     } else if (input.fire && !h.fire) {
-      h.fire = q.gifts.includes(1) ? 4.2 : 7;
-      h.inv = 0.42;
-      h.cast = 0.39;
-      const r = q.gifts.includes(1) ? 8.6 : 6.25;
-      events.push({ kind: "fire", x: h.x, z: h.z, r });
-      for (const e of q.foes) if (dist(e, h) < r) damage(q, e, 52, true);
+      cast(q, near);
     } else if (
       input.attack &&
       !h.attack &&
-      (len > 0.1 || !near || dist(h, near) < 2.95) &&
+      ((q.path === "sword" && len > 0.1) || (near && dist(h, near) < range)) &&
       q.mode === "play"
     ) {
       h.combo = h.comboTime > 0 ? (h.combo % 3) + 1 : 1;
@@ -382,33 +577,35 @@ export function advance(q, dt, input) {
       const wide = heavy && q.gifts.includes(6);
       if (wide) h.charge = Math.min(100, h.charge + 20);
       h.comboTime = 1.08;
-      h.attack = heavy ? 0.59 : 0.39;
+      h.attack =
+        q.path === "thunder" ? (heavy ? 0.75 : 0.52) : heavy ? 0.59 : 0.39;
       h.swing = heavy ? 0.42 : 0.31;
-      if (near && dist(h, near) < 4.4) {
+      const power = (n) => Math.round(n * (q.gifts.includes(0) ? 1.45 : 1));
+      if (q.path !== "sword") {
         h.dir = angle(h, near);
-        if (len < 0.1 && dist(h, near) > 2.25) forward(h, h.dir, 0.38);
+        if (q.path === "thunder")
+          chainLightning(q, near, power([0, 20, 22, 39][h.combo]), heavy, wide);
+        else launch(q, near, power([0, 14, 15, 28][h.combo]), heavy, wide);
+      } else {
+        if (near && dist(h, near) < 4.4) {
+          h.dir = angle(h, near);
+          if (len < 0.1 && dist(h, near) > 2.25) forward(h, h.dir, 0.38);
+        }
+        events.push({
+          kind: "slash",
+          x: h.x,
+          z: h.z,
+          dir: h.dir,
+          combo: h.combo,
+          wide,
+        });
+        for (const e of q.foes)
+          if (
+            dist(h, e) < (wide ? 5.5 : heavy ? 3.8 : 3.35) &&
+            (heavy || Math.cos(angle(h, e) - h.dir) > -0.05)
+          )
+            damage(q, e, power([0, 18, 22, 35][h.combo]), heavy);
       }
-      events.push({
-        kind: "slash",
-        x: h.x,
-        z: h.z,
-        dir: h.dir,
-        combo: h.combo,
-        wide,
-      });
-      for (const e of q.foes)
-        if (
-          dist(h, e) < (wide ? 5.5 : heavy ? 3.8 : 3.35) &&
-          (heavy || Math.cos(angle(h, e) - h.dir) > -0.05)
-        )
-          damage(
-            q,
-            e,
-            Math.round(
-              [0, 18, 22, 35][h.combo] * (q.gifts.includes(0) ? 1.45 : 1),
-            ),
-            heavy,
-          );
       if (heavy && q.gifts.includes(4)) {
         const targets = q.foes
           .filter((e) => e.hp > 0)
@@ -421,6 +618,7 @@ export function advance(q, dt, input) {
     }
   }
   bounds(h, q.stage);
+  magic(q, dt);
   q.trails = q.trails.filter((m) => (m.life -= dt) > 0);
   if (q.trails.length)
     for (const e of q.foes) {
@@ -432,6 +630,8 @@ export function advance(q, dt, input) {
     }
   q.foes = q.foes.filter((e) => e.hp > 0);
   if (!q.foes.length) {
+    q.wisps = [];
+    q.field = null;
     if (q.stage !== 2 && q.wave === 0) {
       q.wave = 1;
       summon(q);

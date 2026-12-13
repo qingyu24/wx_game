@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { controls, stepControls } from "../src/moon/input.mjs";
 import assert from "node:assert/strict";
 import {
   advance,
@@ -8,6 +9,8 @@ import {
   SAVE,
   width,
   choices,
+  switchPath,
+  quickStart,
 } from "../src/moon/quest.mjs";
 
 test("a player is safe before the first input and the first tap wakes the court", () => {
@@ -77,8 +80,8 @@ test("magic and burst damage have separate gates", () => {
   assert.equal(q.hero.charge, 0);
   assert.equal(q.wave, 1);
 });
-function duel(ids, active) {
-  const q = start();
+function duel(ids, active, path = "sword") {
+  const q = start(undefined, path);
   for (let i = 0; i < 10800; i++) {
     const h = q.hero;
     advance(q, 1 / 60, {
@@ -185,4 +188,123 @@ test("a chosen enemy takes precedence over a closer one and the dash stays on th
   for (let j = 0; j < 150; j++) advance(q, 1 / 60, { x: 1, z: 1, roll: true });
   assert(q.hero.x < width(q.hero.z));
   assert(q.hero.z <= 5.34);
+});
+
+test("instant entry respects a saved checkpoint and only accepts supported paths", () => {
+  const record = { stage: 1, gifts: [2], best: 39 };
+  const store = {
+    getItem: (key) => (key === SAVE ? JSON.stringify(record) : null),
+  };
+  assert.equal(quickStart("", store), null);
+  assert.equal(quickStart("?play=constructor", store), null);
+  assert.equal(quickStart("?play=1", store).path, undefined);
+  const link = quickStart("?play=spirit", store);
+  assert.deepEqual(link.record, record);
+  assert.equal(link.path, "spirit");
+  assert.equal(start(record, "missing").path, "sword");
+  for (const id of ["sword", "thunder", "spirit"]) {
+    const q = start(record, id);
+    for (let i = 0; i < 360; i++) advance(q, 1 / 60, {});
+    assert.equal(q.hero.hp, 140);
+    assert.equal(q.hits, 0);
+    assert.equal(q.time, 0);
+    assert.equal(q.wisps.length, 0);
+  }
+});
+
+test("a short tap chases to the first slash and never repeats; movement cancels it", () => {
+  const q = start();
+  const io = controls();
+  io.tap = true;
+  for (let j = 0; j < 96; j++) stepControls(q, io, 1 / 30);
+  assert.equal(q.events.filter((e) => e.kind === "slash").length, 1);
+  assert.equal(q.hits, 1);
+  const other = start();
+  io.tap = true;
+  stepControls(other, io, 1 / 60);
+  assert(io.tapTime > 0);
+  io.x = -1;
+  stepControls(other, io, 1 / 60);
+  assert.equal(io.tapTime, 0);
+});
+
+test("lightning jumps once on a light cast, never revisits a target and respects range", () => {
+  const q = start(undefined, "thunder");
+  q.foes.forEach((e, i) => Object.assign(e, { x: i * 1.95, z: -2 }));
+  q.target = q.foes[0].id;
+  advance(q, 1 / 60, { attack: true });
+  assert.equal(q.events.filter((e) => e.kind === "arc").length, 2);
+  assert.deepEqual(
+    q.foes.map((e) => e.max - e.hp),
+    [20, 13, 0],
+  );
+  assert.equal(q.hero.z, 3.25);
+  q.hero.attack = q.freeze = 0;
+  q.hero.combo = 2;
+  advance(q, 1 / 60, { attack: true });
+  assert.equal(q.hits, 5);
+  assert(q.foes.every((e) => e.hp < e.max));
+});
+
+test("a thunder field lands three pulses on the marked spot, and survives a moving caster", () => {
+  const q = start(undefined, "thunder");
+  q.target = q.foes[0].id;
+  const { x, z } = q.foes[0];
+  advance(q, 1 / 60, { fire: true });
+  for (let i = 0; i < 100; i++) advance(q, 1 / 60, { x: 1 });
+  const storms = q.events.filter((e) => e.kind === "storm");
+  assert.equal(storms.length, 3);
+  assert(storms.every((e) => e.x === x && e.z === z));
+  assert.equal(q.field, null);
+  assert(q.hero.fire > 4);
+});
+
+test("spirit companions seek targets after movement and surge boosts their rate", () => {
+  function cast(fire) {
+    const q = start(undefined, "spirit");
+    advance(q, 1 / 60, { x: 1, fire });
+    for (let i = 0; i < 160; i++) advance(q, 1 / 60, {});
+    assert(q.hits > 0);
+    assert(q.wisps.length <= 3);
+    return q.events.filter((e) => e.kind === "wing").length;
+  }
+  assert(cast(true) > cast(false));
+});
+test("switching paths clears active effects while preserving cooldown, health, charge and encounter", () => {
+  const q = start(undefined, "thunder");
+  advance(q, 1 / 60, { fire: true });
+  assert(q.field);
+  const { fire, hp, charge } = q.hero;
+  const foes = q.foes;
+  switchPath(q, "spirit");
+  assert.equal(q.field, null);
+  assert.equal(q.hero.fire, fire);
+  assert.equal(q.hero.charge, charge);
+  assert.equal(q.hero.hp, hp);
+  assert.equal(q.foes, foes);
+  q.freeze = 0;
+  advance(q, 1 / 60, { attack: true });
+  assert(q.wisps.length > 0);
+  switchPath(q, "sword");
+  assert.equal(q.wisps.length, 0);
+  switchPath(q, "invalid");
+  assert.equal(q.path, "sword");
+});
+
+test("both ranged paths can win with active play; holding attack alone still loses", () => {
+  for (const path of ["thunder", "spirit"]) {
+    for (const ids of [
+      [0, 1],
+      [2, 3],
+      [5, 6],
+      [1, 4],
+    ]) {
+      const q = duel(ids, true, path);
+      assert.equal(q.mode, "won");
+      assert.equal(q.path, path);
+      assert.equal(q.cleared, 14);
+      assert(q.events.some((e) => e.kind === "rage"));
+    }
+    assert.equal(duel([0, 1], false, path).mode, "lost");
+  }
 });

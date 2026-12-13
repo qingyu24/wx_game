@@ -991,3 +991,157 @@ button.moon-cta:hover:not(:disabled) {
     line-height: 1.4;
   }
 }
+
+.moon-paths {
+  display: flex;
+  justify-content: center;
+  gap: clamp(6px, 1vw, 14px);
+  margin-inline: auto;
+}
+.moon-paths button {
+  --ink: #ffdb99;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: clamp(44px, 5.4vh, 56px);
+  min-width: clamp(79px, 7vw, 116px);
+  gap: 0.34em;
+  padding: 0 0.55em;
+  border-radius: 3px;
+  border: 1px solid #dfcd9c63;
+  background: linear-gradient(115deg, #071524eb, #13283bc7);
+  color: #e9e5d5;
+  font: 600 clamp(15px, 1.29vw, 21px) / 1 var(--serif);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  position: relative;
+}
+.moon-paths button[data-path="thunder"] {
+  --ink: #a1d7ff;
+}
+.moon-paths button[data-path="spirit"] {
+  --ink: #8affe2;
+}
+.moon-paths svg {
+  width: 1.18em;
+  height: 1.18em;
+  stroke-width: 1.7;
+}
+.moon-paths button[aria-pressed="true"],
+.moon-paths button:hover {
+  color: var(--ink);
+  border-color: currentColor;
+  background: linear-gradient(170deg, #162536f7, #07111ee6);
+  box-shadow:
+    inset 0 0 0 3px #091526,
+    inset 0 0 0 4px #e2d79546,
+    0 3px 11px #02071073;
+}
+.moon-paths button[aria-pressed="true"]:after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  transform: rotate(45deg);
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  box-shadow: 0 0 9px currentColor;
+}
+.moon-path-note {
+  color: #fff3d9;
+  font-size: clamp(14px, 1.05vw, 18px);
+  line-height: 1.5;
+  letter-spacing: 0.075em;
+  text-shadow:
+    0 1px 4px #000,
+    0 0 9px #000;
+  margin: 1.3vh auto 2.15vh;
+}
+.moon-cover .moon-sub {
+  margin: 3.75vh 0 2.55vh;
+}
+.moon-stage[data-path="thunder"] :is(.moon-skill.attack, .moon-skill.fire) {
+  background: radial-gradient(ellipse at 50% 98%, #575ac3, #102046ed 76%);
+  color: #d4f2ff;
+  border-color: #a9e5ff;
+  box-shadow:
+    0 0 0 3px #121935ad,
+    0 0 21px #409dff93,
+    inset 0 0 0 4px #82baff5e;
+}
+.moon-stage[data-path="spirit"] :is(.moon-skill.attack, .moon-skill.fire) {
+  background: radial-gradient(ellipse at 50% 98%, #10786d, #0d2832ed 76%);
+  color: #d2fff4;
+  border-color: #a3ffe1;
+  box-shadow:
+    0 0 0 3px #061928ad,
+    0 0 21px #11eed17a,
+    inset 0 0 0 4px #92ffe15e;
+}
+.moon-stage:not([data-path="sword"]) .moon-skill svg {
+  filter: drop-shadow(0 1px 4px #8bc8ee88);
+}
+.moon-tip strong {
+  display: block;
+  margin: 0 0 0.38em;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: #ffdfa8;
+  font-size: 1.12em;
+}
+.moon-tip.live {
+  color: #ffe3aa;
+}
+.moon-overlay .moon-paths {
+  margin: 10px auto 14px;
+}
+@media (orientation: portrait) {
+  .moon-cover .moon-sub {
+    margin: 2.2vh 0;
+  }
+  .moon-tip {
+    max-width: 98vw;
+    padding: 0.55em 1em;
+  }
+  .moon-brand {
+    top: auto;
+  }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .moon-cover .moon-sub {
+    margin: 2.3vh 0;
+  }
+  .moon-path-note {
+    margin: 1.9vh 0 1.1vh;
+    font-size: 13px;
+  }
+  .moon-paths button {
+    height: 40px;
+  }
+  .moon-cover .moon-brand h1 {
+    font-size: min(10vw, 17.5vh);
+  }
+  .moon-overlay.pause h2 {
+    display: none;
+  }
+  .moon-overlay.pause .moon-paths {
+    margin: 6px auto 10px;
+  }
+  .moon-stage .moon-tip {
+    font-size: 12px;
+    bottom: 2vh;
+    padding: 4px 6px;
+  }
+}
+@media (orientation: landscape) and (max-height: 350px) {
+  .moon-brand .moon-english,
+  .moon-overlay.pause > section > small {
+    display: none;
+  }
+  .moon-cover .moon-sub {
+    margin: 1.5vh 0 2.2vh;
+  }
+  .moon-brand .moon-path-note {
+    margin: 5px 0 1px;
+  }
+}
