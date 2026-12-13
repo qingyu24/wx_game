@@ -1,0 +1,993 @@
+@font-face {
+  font-family: MoonBrush;
+  src: url(./brush.woff) format("woff");
+  font-display: swap;
+}
+.moon-cover,
+.moon-stage {
+  --cream: #fff1ce;
+  --moon-gold: #f4ce89;
+  --edge: clamp(16px, 3.6vw, 70px);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  color: var(--cream);
+  background: #0b1629;
+  font-family: var(--serif);
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.moon-cover {
+  background-image: url("/art/moonpass.webp");
+  background-size: cover;
+  background-position: 64% center;
+}
+.moon-cover:before,
+.moon-cover:after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+}
+.moon-cover:before {
+  background:
+    linear-gradient(90deg, #020a1966, transparent 55%),
+    linear-gradient(
+      0deg,
+      #050b1abd,
+      transparent 17%,
+      transparent 90%,
+      #08132530
+    );
+}
+.moon-cover:after {
+  box-shadow: inset 0 0 12vw #0003;
+  z-index: -1;
+}
+.moon-cover button,
+.moon-stage button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.moon-cover button:active,
+.moon-stage button:active {
+  scale: 0.965;
+}
+.moon-tools {
+  position: absolute;
+  top: max(20px, env(safe-area-inset-top), 4vh);
+  right: max(var(--edge), env(safe-area-inset-right));
+  display: flex;
+  gap: 14px;
+  z-index: 2;
+}
+.moon-round {
+  display: grid;
+  place-items: center;
+  width: clamp(42px, 5.3vh, 54px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #ffe8b988;
+  background: #08152596;
+  box-shadow:
+    0 3px 12px #0004,
+    inset 0 0 0 3px #0c182a77,
+    inset 0 0 0 4px #edcf8e40;
+  color: #fff0ce;
+  backdrop-filter: blur(7px);
+}
+.moon-round svg {
+  width: 51%;
+  height: auto;
+  stroke-width: 1.6;
+}
+.moon-round:hover {
+  background: #3e4041cc;
+}
+.moon-brand {
+  position: absolute;
+  left: clamp(24px, 7vw, 180px);
+  width: min(40vw, 75vh);
+  top: 49%;
+  translate: 0 -50%;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+}
+.moon-brand h1 {
+  position: relative;
+  font:
+    400 min(9.7vw, 17.9vh) / 1.05 MoonBrush,
+    var(--serif);
+  color: #fff5dc;
+  white-space: nowrap;
+  letter-spacing: -0.076em;
+  padding-right: 0.125em;
+  filter: drop-shadow(0 0.06em 0.056em #0009);
+  margin: 0 0 1.15vh;
+}
+.moon-brand h1 span {
+  display: inline-block;
+  transform: rotate(-6deg) skewX(-7deg);
+  background: linear-gradient(169deg, #fffef5 26%, #ffedbf 67%, #dfad67);
+  background-clip: text;
+  color: transparent;
+}
+.moon-brand h1 span:nth-child(2) {
+  transform: translateY(0.055em) rotate(-8deg) skewX(-5deg);
+}
+.moon-brand h1 b {
+  position: absolute;
+  right: -0.92em;
+  top: 9%;
+  background: #ae241d;
+  color: #ffdfbe;
+  font: 700 0.122em/1.08 var(--serif);
+  letter-spacing: 0.025em;
+  padding: 0.12em;
+  border: 2px solid #b53527;
+  box-shadow:
+    inset 0 0 0 1px #ffa082c7,
+    0 0 0.5em #04091355;
+  transform: rotate(6deg);
+  border-radius: 0.26em;
+}
+.moon-english,
+.moon-sub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.3em;
+  white-space: nowrap;
+  color: #f0cd94;
+  text-shadow: 0 2px 5px #000;
+}
+.moon-english {
+  font:
+    400 clamp(12px, 1.14vw, 21px) / 1.4 Georgia,
+    serif;
+  letter-spacing: 0.44em;
+  margin: 1.8vh 0 0;
+}
+.moon-english i {
+  width: 4.4vw;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #efd796);
+  position: relative;
+}
+.moon-english i:after {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  top: -2px;
+  right: 0;
+  background: #f4d489;
+  transform: rotate(45deg);
+}
+.moon-english i:last-child {
+  transform: scaleX(-1);
+}
+.moon-sub {
+  margin: 5.4vh 0 4.1vh;
+  letter-spacing: 0.39em;
+  font-size: clamp(16px, min(2vw, 3.36vh), 30px);
+  color: #fff5da;
+}
+.moon-sub span {
+  width: 0.4em;
+  height: 0.4em;
+  transform: rotate(45deg);
+  border: 1px solid #ffda90;
+}
+.moon-cta {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65em;
+  width: clamp(220px, 22vw, 354px);
+  height: clamp(56px, 8.4vh, 82px);
+  padding: 0 0.3em 0 0.56em;
+  background: linear-gradient(
+    105deg,
+    #a46b2f,
+    #ffedbe 24%,
+    #f6ca7f 64%,
+    #ffedbb 78%,
+    #bd7b32
+  );
+  color: #37210f;
+  letter-spacing: 0.16em;
+  font: 700 clamp(19px, min(2vw, 3vh), 29px) / 1 var(--serif);
+  clip-path: polygon(
+    0 50%,
+    5% 15%,
+    10% 15%,
+    11.5% 5%,
+    88.5% 5%,
+    90% 15%,
+    95% 15%,
+    100% 50%,
+    95% 85%,
+    90% 85%,
+    88.5% 95%,
+    11.5% 95%,
+    10% 85%,
+    5% 85%
+  );
+}
+.moon-cta:before,
+.moon-cta:after {
+  content: "";
+  inset: 3px 4px;
+  position: absolute;
+  z-index: -1;
+  clip-path: inherit;
+  background: #8e531f;
+}
+.moon-cta:after {
+  inset: 4px 6px;
+  background: linear-gradient(176deg, #ffedbd, #f4ce87 58%, #d89b56);
+}
+button.moon-cta:hover:not(:disabled) {
+  filter: brightness(1.12);
+  color: #432615;
+}
+.moon-cta svg {
+  width: 1.16em;
+  height: 1.16em;
+  stroke-width: 1.7;
+}
+.moon-legacy {
+  margin-top: 1.4vh;
+}
+.moon-legacy button,
+.moon-link,
+.moon-foot button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  padding: 10px 12px;
+  min-height: 42px;
+  color: #f8e4c3;
+  font: 500 clamp(15px, 1.2vw, 22px) / 1.35 var(--serif);
+  letter-spacing: 0.12em;
+  text-shadow: 0 2px 5px #000;
+}
+.moon-legacy svg,
+.moon-foot svg,
+.moon-link svg {
+  width: 1.18em;
+  height: 1.18em;
+  stroke-width: 1.6;
+}
+.moon-legacy small {
+  border: 1px solid #e3c48583;
+  padding: 3px 6px;
+  font-size: max(12px, 0.7em);
+  border-radius: 3px;
+  color: #ebc485;
+  letter-spacing: 0.06em;
+}
+.moon-foot {
+  position: absolute;
+  left: max(var(--edge), env(safe-area-inset-left));
+  bottom: max(env(safe-area-inset-bottom), 2.6vh);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #ffdfaf;
+  font-size: 14px;
+}
+.moon-foot button {
+  padding: 0;
+  font-size: 14px;
+  color: #e9dcc7;
+}
+.moon-motes {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.moon-motes i {
+  position: absolute;
+  top: 102%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ffcd68;
+  box-shadow: 0 0 7px 1px #ff8637;
+  animation: ember infinite linear;
+}
+@keyframes ember {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  22%,
+  67% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(14vw, -78vh);
+  }
+}
+.moon-stage {
+  touch-action: none;
+  --edge: clamp(16px, 3vw, 65px);
+  --s: clamp(66px, min(12.1vh, 8vw), 108px);
+  --top: max(env(safe-area-inset-top), 3vh);
+  --left: max(env(safe-area-inset-left), var(--edge));
+  --right: max(env(safe-area-inset-right), var(--edge));
+  --bottom: max(env(safe-area-inset-bottom), 5vh);
+}
+.moon-stage canvas,
+.moon-vignette {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  display: block;
+}
+.moon-vignette,
+.moon-tip,
+.moon-msg,
+.moon-health,
+.moon-boss,
+.moon-combo,
+.moon-mission {
+  pointer-events: none;
+}
+.moon-vignette {
+  background: linear-gradient(
+    #06112385,
+    transparent 22%,
+    transparent 76%,
+    #02071166
+  );
+  box-shadow: inset 0 0 10vw #02071149;
+  transition: box-shadow 0.13s;
+}
+.moon-vignette.hurt {
+  box-shadow: inset 0 0 14vw #b31109e0;
+}
+.moon-vignette.focus {
+  box-shadow: inset 0 0 10vw #00ddff8c;
+}
+.moon-health {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  left: var(--left);
+  top: var(--top);
+  font-size: clamp(16px, 1.53vw, 23px);
+  font-weight: bold;
+  filter: drop-shadow(0 2px 3px #040813aa);
+}
+.moon-health > div {
+  width: clamp(125px, 16vw, 296px);
+  margin-left: 10px;
+}
+.moon-health span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.moon-health small {
+  font: 500 clamp(12px, 1.1vw, 16px) Georgia;
+}
+.moon-avatar {
+  background: url("/art/portraits.webp") left 14%/400% auto;
+  display: block;
+  width: clamp(49px, 6vw, 83px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid #efcc85;
+  box-shadow:
+    0 0 0 3px #091627,
+    inset 0 -6px 9px #0d111a;
+}
+.moon-bar,
+.moon-poise {
+  background: #111c28cc;
+  transform: skew(-20deg);
+  border: 1px solid #edc888ba;
+  height: clamp(9px, 1.35vh, 14px);
+  margin: 5px 0;
+  overflow: hidden;
+}
+.moon-bar i,
+.moon-poise i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#a1fada, #32a68d);
+  transition: width 0.15s;
+}
+.moon-pips {
+  display: flex;
+  gap: 5px;
+  transform: skew(-20deg);
+}
+.moon-pips i {
+  width: 23%;
+  height: 4px;
+  background: #122034;
+}
+.moon-pips i.lit {
+  background: #ffc167;
+  box-shadow: 0 0 8px #ffb547;
+}
+.moon-stage .moon-tools {
+  top: var(--top);
+  right: var(--right);
+}
+.moon-mission {
+  position: absolute;
+  left: var(--left);
+  top: calc(var(--top) + clamp(65px, 7.5vw, 105px));
+  padding: 6px 18px 7px 13px;
+  border-left: 2px solid #e6b960;
+  text-shadow: 0 2px 3px #000;
+  background: linear-gradient(90deg, #071225b3, transparent);
+  font-size: clamp(16px, 1.29vw, 21px);
+  letter-spacing: 0.07em;
+}
+.moon-mission p {
+  font:
+    400 clamp(13px, 1.04vw, 16px) / 1.5 "PingFang SC",
+    sans-serif;
+  margin-top: 3px;
+  color: #fff;
+}
+.moon-boss {
+  position: absolute;
+  left: 50%;
+  top: var(--top);
+  translate: -50% 0;
+  width: min(34vw, 534px);
+  text-align: center;
+  font-size: clamp(16px, 1.6vw, 26px);
+  text-shadow: 0 2px 5px #000;
+}
+.moon-boss .moon-bar i {
+  background: linear-gradient(#ffb391, #cc352f);
+}
+.moon-poise {
+  border: none;
+  height: 4px;
+}
+.moon-poise i {
+  background: #ffce64;
+}
+.moon-combo {
+  position: absolute;
+  right: var(--right);
+  top: 24%;
+  color: #ffe7a1;
+  text-shadow: 0 2px 5px #5a2400;
+}
+.moon-combo b {
+  display: inline-block;
+  animation: moonpop 0.17s ease-out;
+  font: italic 700 clamp(34px, 4vw, 66px) / 1 Georgia;
+}
+@keyframes moonpop {
+  from {
+    scale: 1.5;
+  }
+  to {
+    scale: 1;
+  }
+}
+.moon-msg,
+.moon-tip {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  text-align: center;
+  text-shadow: 0 2px 3px #000;
+  font-size: clamp(14px, 1.15vw, 19px);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #050e1fba 16% 84%,
+    transparent
+  );
+  padding: 0.48em 2em;
+  white-space: nowrap;
+}
+.moon-tip {
+  bottom: var(--bottom);
+}
+.moon-msg {
+  top: 23%;
+  font-size: clamp(18px, 2vw, 28px);
+  color: #ffdb90;
+}
+.moon-stick {
+  position: absolute;
+  bottom: var(--bottom);
+  left: calc(var(--left) + 2.6vw);
+  width: calc(1.75 * var(--s));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(#101a2b45 0 45%, #101d3099 71%);
+  border: 1px solid #fff0c57a;
+  box-shadow:
+    inset 0 0 0 5px #0914245e,
+    inset 0 0 0 6px #f4ca8236;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+}
+.moon-stick:before,
+.moon-stick:after {
+  content: "";
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  background: conic-gradient(
+    from -19deg,
+    #ffe1a7b5 0deg 38deg,
+    transparent 38deg 90deg,
+    #ffe1a7b5 90deg 128deg,
+    transparent 128deg 180deg,
+    #ffe1a7b5 180deg 218deg,
+    transparent 218deg 270deg,
+    #ffe1a7b5 270deg 308deg,
+    transparent 308deg
+  );
+  mask: radial-gradient(transparent 63%, black 64%);
+}
+.moon-stick i {
+  height: 43%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(#c7aa7873, #eee1c485);
+  box-shadow:
+    0 4px 12px #0008,
+    inset 0 0 0 2px #f5e2bda3,
+    inset 0 0 0 6px #23191a36;
+}
+.moon-buttons {
+  position: absolute;
+  right: calc(var(--right) + 1.65vw);
+  bottom: calc(var(--bottom) + 10px);
+  width: calc(var(--s) * 2.42);
+  height: calc(var(--s) * 2.2);
+  pointer-events: none;
+}
+.moon-skill {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  pointer-events: auto;
+  touch-action: none;
+  border-radius: 50%;
+  width: var(--s);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 95%, #b86518d1, #472915ec 65%);
+  border: 2px solid #f9d98c;
+  box-shadow:
+    0 0 0 3px #150d13ad,
+    0 0 21px #ee93167a,
+    inset 0 0 0 3px #140811bc,
+    inset 0 0 0 4px #ffedb98c;
+  color: #fff3ce;
+}
+.moon-skill:active {
+  filter: brightness(1.42);
+}
+.moon-skill svg {
+  width: 59%;
+  height: auto;
+  stroke-width: 1.4;
+  filter: drop-shadow(0 1px 4px #ffae49);
+}
+.moon-skill.fire,
+.moon-skill.roll {
+  width: calc(var(--s) * 0.78);
+  border-width: 1px;
+}
+.moon-skill.fire {
+  bottom: calc(var(--s) * 1.24);
+  right: calc(var(--s) * 0.3);
+  background: radial-gradient(#ae392cde, #331723f2);
+  color: #ffd081;
+}
+.moon-skill.roll {
+  right: calc(var(--s) * 1.32);
+  bottom: calc(var(--s) * 0.14);
+  background: radial-gradient(#227973ee, #0a233af0);
+  color: #b7fff3;
+  border-color: #fef3cc;
+}
+.moon-skill small {
+  position: absolute;
+  bottom: -1.15em;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px #000;
+  color: #fff5d5;
+  font: 500 clamp(12px, 1.05vw, 16px) / 1.2 var(--serif);
+  background: #0a142794;
+  padding: 1px 6px;
+  border-radius: 2px;
+}
+.moon-skill em {
+  font-style: normal;
+  color: #edd096;
+}
+.moon-skill b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(#081127e0 var(--cool), #09101a77 0);
+  font: 700 clamp(19px, 2vw, 29px) Georgia;
+  color: #fff;
+}
+.moon-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #030d1bbd;
+  backdrop-filter: blur(7px);
+  z-index: 4;
+  padding: 12px max(16px, env(safe-area-inset-left));
+  overflow: auto;
+  touch-action: pan-y;
+}
+.moon-overlay section,
+.moon-load {
+  text-align: center;
+  width: min(94%, 680px);
+  margin: auto;
+}
+.moon-overlay h2 {
+  font:
+    400 clamp(40px, 6vw, 78px) / 1.3 MoonBrush,
+    var(--serif);
+  color: #ffeabc;
+  margin: 10px auto;
+}
+.moon-overlay small {
+  letter-spacing: 0.26em;
+  font-size: 14px;
+  color: #e9bc76;
+}
+.moon-overlay p {
+  font-size: clamp(14px, 1.18vw, 17px);
+  color: #d1dce4;
+  line-height: 1.65;
+  margin: 8px auto;
+  max-width: 34em;
+}
+.moon-overlay p.moon-story {
+  color: #ffe7c1;
+  font-size: clamp(16px, 1.55vw, 21px);
+  margin: 14px auto;
+}
+.moon-overlay .moon-cta {
+  font-size: 18px;
+  width: 232px;
+  height: 57px;
+}
+.moon-row,
+.moon-cards {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  margin: 2.8vh auto 1vh;
+}
+.moon-cards {
+  align-items: stretch;
+}
+.moon-cards button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  padding: 3vh 14px;
+  border: 1px solid #dcac65;
+  box-shadow:
+    inset 0 0 0 4px #0d1d29,
+    inset 0 0 0 5px #dcac653c;
+  background: linear-gradient(153deg, #375266c7, #0b1e34);
+}
+.moon-cards button:hover {
+  background: linear-gradient(163deg, #93612fda, #291724);
+}
+.moon-cards svg {
+  stroke-width: 1.4;
+  width: clamp(30px, 5.6vh, 62px);
+  height: auto;
+  color: #ffce72;
+}
+.moon-cards strong {
+  font:
+    400 clamp(28px, 3vw, 47px) MoonBrush,
+    var(--serif);
+}
+.moon-cards span {
+  font-size: 15px;
+  line-height: 1.56;
+}
+.moon-overlay.load {
+  background: #0b172b url("/art/moonpass.webp") 65% center/cover;
+}
+.moon-load {
+  padding: 20px;
+  background: linear-gradient(90deg, transparent, #030d1bee, transparent);
+}
+.moon-load svg {
+  color: #ffd480;
+  width: 40px;
+  height: 40px;
+  animation: moonpop 1s alternate infinite;
+}
+@media (pointer: coarse) {
+  .moon-skill em {
+    display: none;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .moon-tools {
+    gap: 9px;
+    top: max(12px, env(safe-area-inset-top));
+  }
+  .moon-round {
+    width: 40px;
+  }
+  .moon-brand {
+    top: 47%;
+    left: max(6.5vw, env(safe-area-inset-left));
+    width: 41vw;
+  }
+  .moon-brand h1 {
+    font-size: min(10.6vw, 21vh);
+  }
+  .moon-sub {
+    margin: 4.5vh 0 3.5vh;
+  }
+  .moon-cta {
+    height: 51px;
+  }
+  .moon-legacy {
+    margin: 0;
+  }
+  .moon-foot {
+    bottom: env(safe-area-inset-bottom);
+  }
+  .moon-stage {
+    --bottom: max(env(safe-area-inset-bottom), 6vh);
+    --s: clamp(63px, 17.6vh, 84px);
+  }
+  .moon-health > div {
+    width: clamp(90px, 15vw, 155px);
+  }
+  .moon-mission {
+    font-size: 14px;
+    top: calc(var(--top) + 54px);
+    padding: 3px 9px;
+  }
+  .moon-mission p {
+    font-size: 12px;
+  }
+  .moon-tip {
+    font-size: 13px;
+    bottom: 4vh;
+    padding: 0.4em 1.3em;
+  }
+  .moon-overlay section {
+    width: min(88vw, 700px);
+  }
+  .moon-overlay h2 {
+    margin: 4px auto;
+    font-size: 38px;
+  }
+  .moon-overlay p,
+  .moon-overlay p.moon-story {
+    margin: 4px auto;
+    font-size: 14px;
+  }
+  .moon-cards {
+    margin: 10px auto;
+  }
+  .moon-cards button {
+    gap: 4px;
+    padding: 9px;
+  }
+  .moon-cards span {
+    font-size: 14px;
+  }
+  .moon-row {
+    margin: 9px auto 0;
+  }
+  .moon-overlay .moon-cta {
+    height: 46px;
+    font-size: 17px;
+  }
+  .moon-overlay .moon-link {
+    font-size: 14px;
+    padding: 6px 12px;
+  }
+}
+@media (orientation: portrait) {
+  .moon-cover {
+    background-position: 76% center;
+  }
+  .moon-cover:before {
+    background: linear-gradient(
+      0deg,
+      #03101afa 1%,
+      #030b19bb 35%,
+      transparent 64%
+    );
+  }
+  .moon-brand {
+    width: 100%;
+    left: 0;
+    top: auto;
+    bottom: max(10vh, calc(env(safe-area-inset-bottom) + 55px));
+    translate: 0 0;
+  }
+  .moon-brand h1 {
+    font-size: min(21vw, 12.5vh);
+    margin-bottom: 0;
+  }
+  .moon-sub {
+    margin: 2.6vh 0 2.3vh;
+  }
+  .moon-tools {
+    top: max(14px, env(safe-area-inset-top));
+    gap: 9px;
+  }
+  .moon-foot {
+    width: 100%;
+    left: 0;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    justify-content: center;
+    font-size: 12px;
+    gap: 8px;
+  }
+  .moon-legacy {
+    margin-top: 6px;
+  }
+  .moon-stage {
+    --s: clamp(62px, 17vw, 92px);
+    --bottom: max(env(safe-area-inset-bottom), 4.4vh);
+  }
+  .moon-health > div {
+    width: 26vw;
+  }
+  .moon-mission {
+    top: calc(var(--top) + 57px);
+    font-size: 14px;
+  }
+  .moon-boss {
+    width: 56vw;
+    top: calc(var(--top) + 67px);
+  }
+  .moon-stage:has(.moon-boss) .moon-mission {
+    display: none;
+  }
+  .moon-stick {
+    left: var(--left);
+  }
+  .moon-tip {
+    bottom: calc(var(--bottom) + 2.48 * var(--s));
+  }
+  .moon-overlay .moon-row {
+    flex-wrap: wrap;
+  }
+  .moon-cards {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .moon-cards button {
+    display: grid;
+    grid-template-columns: 34px 62px 1fr;
+    text-align: left;
+    gap: 12px;
+    padding: 16px;
+  }
+  .moon-cards span {
+    font-size: 14px;
+  }
+  .moon-overlay .moon-cta {
+    width: 202px;
+  }
+}
+.moon-skill.burst {
+  width: calc(var(--s) * 0.78);
+  bottom: calc(var(--s) * 1.16);
+  right: calc(var(--s) * 1.37);
+  border: 1px solid #ffe8b9a6;
+  background: conic-gradient(#ffc44e var(--charge), #101828c9 0);
+  color: white;
+}
+.moon-skill.burst:before {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  inset: 4px;
+  background: radial-gradient(#3f4375, #191425);
+}
+.moon-skill.burst:disabled {
+  opacity: 0.78;
+  cursor: default;
+}
+.moon-skill.burst.lit:before {
+  background: radial-gradient(#ffe097, #a45513);
+}
+.moon-skill.burst.lit {
+  box-shadow:
+    0 0 22px #ffac22,
+    0 0 3px 2px white;
+}
+@media (max-height: 540px) {
+  .moon-buttons .moon-skill small {
+    font-size: 12px;
+    padding: 1px 3px;
+    letter-spacing: 0;
+  }
+  .moon-brand {
+    top: 46%;
+  }
+}
+@media (max-aspect-ratio: 8/5) and (orientation: landscape) {
+  .moon-cover {
+    background-position: 77% center;
+  }
+  .moon-cover:before {
+    background: linear-gradient(
+      90deg,
+      #001021af,
+      #00112255 35%,
+      transparent 66%
+    );
+  }
+}
+.moon-overlay p.moon-equipped {
+  color: #ffc97a;
+}
+@media (orientation: portrait) {
+  .moon-foot {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .moon-foot span {
+    max-width: 100%;
+  }
+  .moon-cover {
+    background-position: 80% center;
+  }
+}
+@media (max-width: 700px) and (max-height: 420px) {
+  .moon-stage .moon-tip {
+    max-width: 46vw;
+    white-space: normal;
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+  .moon-overlay .moon-story {
+    line-height: 1.4;
+  }
+}

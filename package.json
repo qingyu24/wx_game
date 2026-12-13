@@ -15,7 +15,8 @@
     "test:offline": "node tests/browser/offline.mjs",
     "test:action": "node tests/browser/action.mjs",
     "test:mobile": "node tests/browser/mobile.mjs",
-    "test:mobile:offline": "node tests/browser/mobile-offline.mjs"
+    "test:mobile:offline": "node tests/browser/mobile-offline.mjs",
+    "test:moon:offline": "node tests/browser/moon-offline.mjs"
   },
   "dependencies": {
     "lucide-react": "0.468.0",

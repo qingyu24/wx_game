@@ -74,6 +74,7 @@ import ActionWorld from "./rpg/ActionWorld.jsx";
 import useMobileGame from "./rpg/useMobileGame.jsx";
 import "./rpg/mobile-game.css";
 import { createPlatformStorage } from "./rpg/storage.mjs";
+import { Cover, Moon as MoonPass } from "./moon/Moon.jsx";
 const localStorage = createPlatformStorage();
 import { enterExpedition } from "./rpg/expeditions.mjs";
 import { createExpeditionBattle, bossMechanics } from "./rpg/engine.mjs";
@@ -206,6 +207,7 @@ export default function App() {
     () => readSave(localStorage) || freshState(),
   );
   const [screen, setScreen] = useState("title");
+  const [challenge, setChallenge] = useState(null);
   const [worldMode, setWorldMode] = useState(true);
   const [modal, setModal] = useState(null),
     [tab, setTab] = useState("quests");
@@ -357,6 +359,7 @@ export default function App() {
   };
   useEffect(() => {
     const handler = (e) => {
+      if (screen === "moon") return;
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
@@ -693,96 +696,35 @@ export default function App() {
         hidden
         onChange={importSave}
       />
-      {screen === "title" ? (
-        <main className="title-screen">
-          <div className="title-art scene-art" style={artStyle(0)} />
-          <div className="title-shade" />
-          <div className="title-top">
-            <span>
-              <i /> 横屏探索 · 双手操作 · 动作 RPG
-            </span>
-            <Action
-              className="icon-button"
-              icon={settings.sound ? Volume2 : VolumeX}
-              aria-label="切换声音"
-              onClick={() => setSettings((s) => ({ ...s, sound: !s.sound }))}
-            >
-              声音
-            </Action>
-          </div>
-          <div className="title-content">
-            <div className="title-eyebrow">
-              <span /> 山河有雾，灯火有归处
-            </div>
-            <div className="title-logo">
-              <h1>
-                雾灯
-                <br />
-                归途
-              </h1>
-              <span className="seal">
-                记得
-                <br />
-                归来
-              </span>
-            </div>
-            <p className="english-title">M I S T &nbsp; L A N T E R N</p>
-            <p className="title-description">
-              提一盏旧灯，走进被遗忘的山城。
-              <br />
-              穿过村落与遗迹，在雾中挥刀、闪避、点灯。
-            </p>
-            <div className="title-actions">
-              <Action
-                className="primary"
-                icon={Flame}
-                onClick={() => {
-                  if (mobile.touch) void mobile.enterFullscreen();
-                  if (state.started) loadState(state);
-                  else startNew();
-                }}
-              >
-                {state.started ? "继续旅途" : "点灯启程"}
-                <ArrowRight size={17} />
-              </Action>
-              {state.started && (
-                <Action className="secondary" icon={Plus} onClick={startNew}>
-                  新的故事
-                </Action>
-              )}
-              <Action
-                className="text-button"
-                icon={Upload}
-                onClick={() => fileRef.current?.click()}
-              >
-                导入存档
-              </Action>
-            </div>
-            {state.started && (
-              <p className="last-save">
-                {chapters[state.chapter].numeral} ·{" "}
-                {chapters[state.chapter].location}{" "}
-                <span>行旅 {playtime(state.seconds)}</span>
-              </p>
-            )}
-          </div>
-          <div className="title-story">
-            <span>一封未寄出的信</span>
-            <p>
-              “别急着相信守灯人，
-              <br />
-              也别急着恨他。”
-            </p>
-            <i>—— 沈栖</i>
-          </div>
-          <footer className="title-footer">
-            <span>八段归途 · 三种结局 · 一盏未熄的灯</span>
-            <button onClick={() => showModal("settings")}>
-              游玩设置 <Settings size={14} />
-            </button>
-            <span>单机体验 / 自动存档</span>
-          </footer>
-        </main>
+      {screen === "moon" ? (
+        <MoonPass
+          key={challenge.id}
+          record={challenge.record}
+          settings={settings}
+          mobile={mobile}
+          change={setSettings}
+          leave={() => setScreen("title")}
+          restart={(record) => setChallenge((c) => ({ record, id: c.id + 1 }))}
+        />
+      ) : screen === "title" ? (
+        <Cover
+          state={state}
+          settings={settings}
+          change={setSettings}
+          mobile={mobile}
+          show={() => showModal("settings")}
+          importFile={() => fileRef.current?.click()}
+          newGame={startNew}
+          begin={(record) => {
+            setChallenge({ id: 1, record });
+            setScreen("moon");
+          }}
+          story={() => {
+            if (mobile.touch) void mobile.enterFullscreen();
+            if (state.started) loadState(state);
+            else startNew();
+          }}
+        />
       ) : (
         <>
           <header className="game-header">
@@ -2079,6 +2021,11 @@ export default function App() {
                   </select>
                 </div>
                 <div className="guide-box">
+                  <h3>月渡山门 · 斜俯视动作闯关</h3>
+                  <p>
+                    左手摇杆移动。长按连斩自动追击，第三击打断轻型敌人蓄力。红圈合拢时闪避，可让敌人减速并重置灯焰。集满灯火可释放归魂。电脑使用
+                    WASD、J、K、空格和 R。战斗音效可在标题或暂停时单独切换。
+                  </p>
                   <h3>
                     <Compass size={17} /> 行旅指南
                   </h3>

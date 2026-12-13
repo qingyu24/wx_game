@@ -1,4 +1,39 @@
-# 雾灯归途 · 手机动作 RPG
+# 雾灯归途 · 月渡山门
+
+## 月渡山门
+
+标题选「踏入雾境」开始一局横屏优先的 2.5D 动作闯关。已有检查点时显示「再入雾境」。选「点灯启程」或「继续旅途」进入原有八章剧情旧卷，两个模式单独保存。
+
+一盏空灯里传出姐姐的声音。提灯人沈砚要闯过青溪山门与赤枫古庭，在长明殿面对守灯人，选择带她回家或把灯还给山城。
+
+| 动作 | 手机 | 键鼠 |
+| --- | --- | --- |
+| 移动 | 左下摇杆 | WASD 或方向键 |
+| 选定目标 | 点敌人 | 单击敌人 |
+| 连斩 | 长按连斩，松开摇杆后自动接近 | 按住 J 或鼠标 |
+| 灯焰 | 范围伤害和短暂保护 | K 或 Q |
+| 闪避 | 红圈合拢前按下，极闪重置灯焰并减速敌人 | 空格 |
+| 归魂 | 灯火满格时点亮，全场攻击 | R |
+| 暂停 | 右上按钮 | Esc |
+
+前两间各有两波敌人。过关从七种祝福中随机给出三种未获得的选项，可叠加两次。重甲敌人的蓄力不会被普通三连斩打断。首领黄条见底时短暂破势，半血后追加落印。通关有两个互斥结局。计时从第一次操作开始，暂停和选择时不计时，最佳时间仅记录从第一间连续打完的挑战。
+
+选好祝福就记录下一间与已选祝福。刷新后从这间的初始位置和满血重新开始。设置及旧卷的导入导出独立于挑战记录。挑战只保存在本浏览器，存储键为 `mist-moonpass-1`。
+
+## 本地运行与验证
+
+使用 Node.js 22，执行 `npm ci` 和 `npm run dev`。运行 `npm test` 验证战斗、输入、地图与存档。执行 `npm run build:offline` 后，用浏览器打开 `dist/雾灯归途-离线版.html`。装有 Chromium 的环境还可以执行 `npm run test:moon:offline` 运行独立文件的横屏、竖屏和键鼠回归。
+
+新版沿用 React、Vite 和 Canvas 2D，采用斜俯视地面投影、逐帧角色动作、按脚底位置排序的遮挡、攻击轨迹和粒子。无需 Unity、Three.js 或 WebGL。浏览器和 PWA 均可运行，未打包为微信原生小游戏。
+
+- `src/moon/quest.mjs` 管理战斗、边界、阶段、祝福与检查点。
+- `src/moon/stage.mjs` 绘制分层舞台、角色、预警与特效。
+- `src/moon/Moon.jsx`、`input.mjs`、`sound.mjs` 和 `moon.css` 实现标题、输入、音效、HUD 与结算。
+
+## 剧情旧卷与原版部署记录
+
+下面的公开地址及仓库中已有的 `playable/mist-lantern.html` 指向先前发布的剧情版。要试玩这个分支请按上文构建。
+
 
 在线游玩：[手机横屏入口](https://rpg.chenbao.fun/) · [GitHub Pages](https://qingyu24.github.io/wx_game/) · [公共项目目录](https://qingyu24.github.io/web/mist-lantern/)。
 
@@ -20,7 +55,7 @@
 
 ## 开始游戏
 
-无需安装的交付版在 [playable/mist-lantern.html](playable/mist-lantern.html)。在 GitHub 文件页选择下载后，用浏览器打开即可。此文件包含全部美术与程序，约 15 MB；源码仍是唯一维护入口，可通过 `npm run build:offline` 重新生成。
+旧版单文件在 [playable/mist-lantern.html](playable/mist-lantern.html)。在 GitHub 文件页选择下载后，用浏览器打开即可。此文件包含全部美术与程序，约 15 MB；源码仍是唯一维护入口，可通过 `npm run build:offline` 重新生成。
 
 需要 Node.js 20.19+（推荐 22）。
 
@@ -78,4 +113,4 @@ npm run build:offline    # 生成可直接双击打开的单文件离线 HTML
 
 本轮美术重做目标见 [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md)，生成素材预览在运行后的 `/art-review.html`。
 
-手机 H5 的安装、离线缓存、双手操作和验证说明见 [docs/MOBILE.md](docs/MOBILE.md)。本轮暂停 GitHub 发布，只更新已有手机试玩预览。
+手机 H5 的安装、离线缓存、双手操作和验证说明见 [docs/MOBILE.md](docs/MOBILE.md)。
